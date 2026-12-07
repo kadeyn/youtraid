@@ -1,0 +1,16 @@
+{
+  "updated": "2026-12-07",
+  "note": "Items in these categories cannot be posted. Source: docs/legal.md",
+  "banned": [
+    { "category": "recalled products", "reason": "Illegal to sell or trade; CPSC" },
+    { "category": "food", "reason": "FDA" },
+    { "category": "drugs and supplements", "reason": "FDA" },
+    { "category": "cosmetics", "reason": "FDA" },
+    { "category": "medical devices", "reason": "FDA" },
+    { "category": "firearms and ammunition", "reason": "Federal and state law" },
+    { "category": "alcohol", "reason": "State law" },
+    { "category": "tobacco and vapes", "reason": "Federal and state law" },
+    { "category": "live animals", "reason": "State law and welfare" },
+    { "category": "vehicles, boats and trailers", "reason": "Need state title transfers; later phase" }
+  ]
+}

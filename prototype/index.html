@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wantswap</title>
+<meta name="claude:search" content="Wantswap is a free barter app where people trade items instead of selling them. You snap a photo of something you own, AI names it and estimates what it is worth, and you post it with what you want in return. A For You style wants page shows only items matching your want list, and you can offer one or more of your items on any listing. Looks like a bold, sticker-style marketplace app behind a 4-digit lock screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, friendly, a little loud; a swap meet in your pocket
+   IDEA: the swap tag - every item wears a tag saying what it is worth and what it wants
+   PICTURE: the live feed of item cards with tags is the picture
+   COLOUR and TYPE: white / ink, cobalt #2f4bff dominant, sticker yellow #ffd23f accent; Archivo 900 + Inter
+   LAYOUT: top bar, tabs, card grid; phone first, one column under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0f1a);--card:light-dark(#f4f5fb,#171a2b);--ink:light-dark(#11131c,#eef0fa);--mute:light-dark(#5b6075,#9aa0b8);--line:light-dark(#e2e4ee,#262a40);--blue:#2f4bff;--yel:#ffd23f;--red:#e5484d;--ok:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.brand{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.hide{display:none!important}
+/* lock */
+#lock{position:fixed;inset:0;background:var(--blue);color:#fff;display:grid;place-items:center;z-index:50;padding:24px}
+#lock .in{width:min(320px,100%);text-align:center}
+#lock .brand{font-size:44px;font-weight:900;margin-bottom:6px}
+#lock p{margin:0 0 22px;opacity:.85}
+.dots{display:flex;gap:14px;justify-content:center;margin-bottom:26px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #fff}
+.dots i.on{background:var(--yel);border-color:var(--yel)}
+.dots.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pad button{height:64px;border-radius:18px;border:0;background:rgba(255,255,255,.14);color:#fff;font:700 24px Archivo,sans-serif}
+.pad button:active{background:rgba(255,255,255,.3)}
+/* app */
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,16px)}
+.brand{font-size:26px;font-weight:900;color:var(--blue)}
+.brand b{background:var(--yel);color:#11131c;padding:0 6px;border-radius:6px;margin-left:2px}
+.who{font-size:14px;color:var(--mute)}
+nav{display:flex;gap:6px;padding:0 max(4vw,16px) 10px;overflow-x:auto}
+nav button{flex:none;border:0;background:var(--card);border-radius:999px;padding:9px 16px;font-weight:600;min-height:40px}
+nav button.on{background:var(--blue);color:#fff}
+nav .n{display:inline-block;background:var(--yel);color:#11131c;border-radius:999px;font-size:12px;padding:0 7px;margin-left:6px}
+main{padding:20px max(4vw,16px) 80px;max-width:1240px;margin:0 auto}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.head h2{font-size:clamp(28px,4vw,40px);font-weight:900}
+.head p{margin:4px 0 0;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:16px}
+.card{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;border:0;padding:0;text-align:left}
+.ph{aspect-ratio:4/3;background:var(--line);position:relative;display:grid;place-items:center;color:var(--mute);font:900 40px Archivo}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:10px;top:10px;background:var(--yel);color:#11131c;font:700 14px Archivo;padding:4px 10px;border-radius:8px;transform:rotate(-3deg);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.cb{padding:12px 14px 14px;display:grid;gap:4px}
+.cb h3{font-size:18px;font-weight:700}
+.meta{font-size:13px;color:var(--mute)}
+.wantline{font-size:14px}.wantline b{color:var(--blue)}
+.chip{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;margin:2px 4px 0 0}
+.seg{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:999px}
+.seg button{border:0;background:none;border-radius:999px;padding:7px 14px;font-weight:600;min-height:36px}
+.seg button.on{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.search{width:min(320px,100%);padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.btn{border:0;background:var(--blue);color:#fff;font-weight:700;border-radius:12px;padding:11px 18px;min-height:44px}
+.btn.alt{background:var(--card);color:var(--ink)}.btn.y{background:var(--yel);color:#11131c}.btn.no{background:none;color:var(--red)}
+.nudge{background:var(--blue);color:#fff;border-radius:20px;padding:18px 20px;display:flex;gap:16px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.nudge h3{font-size:22px;font-weight:900;flex:1 1 240px}
+.empty{background:var(--card);border-radius:18px;padding:28px;text-align:center;color:var(--mute)}
+.empty h3{color:var(--ink);font-size:22px;margin-bottom:6px}
+.form{max-width:620px;display:grid;gap:14px}
+.form label{display:grid;gap:5px;font-weight:600;font-size:14px}
+.form input,.form textarea,.form select{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 13px;font-size:16px;font-weight:400}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.drop{border:2px dashed var(--blue);border-radius:18px;padding:22px;text-align:center;display:grid;gap:8px;place-items:center;background:var(--card);position:relative}
+.drop img{max-height:220px;border-radius:12px}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ai{font-size:14px;color:var(--blue);font-weight:600;min-height:20px}
+.note{font-size:13px;color:var(--mute)}
+.list{display:grid;gap:10px}
+.li{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.li .t{flex:1 1 220px}
+.thumb{width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--line);flex:none}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--line)}
+.st.accepted{background:var(--ok);color:#fff}.st.declined{background:var(--red);color:#fff}.st.pending{background:var(--yel);color:#11131c}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(10,12,30,.55)}
+.dl{padding:20px;display:grid;gap:12px}
+.dl .ph{border-radius:14px;overflow:hidden}
+.pick{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--card)}
+.pick input{width:20px;height:20px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:60}
+@media(max-width:600px){.row2{grid-template-columns:1fr}.who{display:none}}
+@media(prefers-reduced-motion:reduce){.dots.shake{animation:none}}
+</style>
+</head>
+<body>
+<div id="lock"><div class="in">
+  <div class="brand">Wantswap</div>
+  <p>Enter your 4-digit passcode</p>
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+  <div class="pad" id="pad"></div>
+</div></div>
+
+<div id="app" class="hide">
+<header>
+  <div class="top"><div class="brand">Want<b>swap</b></div><div class="who" id="who"></div><button class="btn alt" id="lockBtn" style="min-height:38px;padding:7px 14px">Lock</button></div>
+  <nav id="nav">
+    <button data-v="wants" class="on">Your wants</button>
+    <button data-v="market">Marketplace</button>
+    <button data-v="post">Post</button>
+    <button data-v="trades">Trades</button>
+    <button data-v="me">Me</button>
+  </nav>
+</header>
+<main id="view"></main>
+</div>
+
+<dialog id="dlg"><div class="dl" id="dlb"></div></dialog>
+
+<script>
+{
+const CODE = "7314";
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => n ? "$" + Number(n).toLocaleString("en-US") : "—";
+const ls = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const use = n => (window.claude && window.claude.use) ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+/* ---------- lock screen ---------- */
+let entry = "";
+const pad = $("#pad");
+pad.innerHTML = ["1","2","3","4","5","6","7","8","9","","0","⌫"].map(k => k ? `<button data-k="${k}" aria-label="${k==="⌫"?"Delete":k}">${k}</button>` : "<span></span>").join("");
+const drawDots = () => [...$("#dots").children].forEach((d,i) => d.classList.toggle("on", i < entry.length));
+function press(k){
+  if (k === "⌫") entry = entry.slice(0,-1); else if (entry.length < 4) entry += k;
+  drawDots();
+  if (entry.length === 4) setTimeout(() => {
+    if (entry === CODE){ try{sessionStorage.setItem("ws_open","1")}catch(e){} unlock(); }
+    else { const d=$("#dots"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); }
+    entry = ""; drawDots();
+  }, 120);
+}
+pad.addEventListener("click", e => { const b = e.target.closest("button"); if (b) press(b.dataset.k); });
+document.addEventListener("keydown", e => { if ($("#lock").classList.contains("hide")) return; if (/^\d$/.test(e.key)) press(e.key); if (e.key === "Backspace") press("⌫"); });
+function unlock(){ $("#lock").classList.add("hide"); $("#app").classList.remove("hide"); render(); }
+$("#lockBtn").onclick = () => { try{sessionStorage.removeItem("ws_open")}catch(e){} $("#app").classList.add("hide"); $("#lock").classList.remove("hide"); };
+
+/* ---------- data: shared db when available, this browser otherwise ---------- */
+const S = { items: [], wants: [], offers: [] };
+let db = null;
+let me = ls.get("ws_name", "You");
+const local = () => { S.items = ls.get("ws_items", []); S.wants = ls.get("ws_wants", []); S.offers = ls.get("ws_offers", []); };
+local();
+async function save(col, id, data){
+  const doc = { ...data, id };
+  const i = S[col].findIndex(x => x.id === id);
+  if (i >= 0) S[col][i] = doc; else S[col].push(doc);
+  render();
+  if (db){ try { await db.doc(col + "/" + id).set(doc); } catch(e){ toast(e.code === "quota_exceeded" ? "Storage is full. Delete some old posts." : "Couldn't save. Try again."); } }
+  else ls.set("ws_" + col, S[col]);
+}
+async function remove(col, id){
+  S[col] = S[col].filter(x => x.id !== id); render();
+  if (db){ try { await db.doc(col + "/" + id).delete(); } catch(e){ toast("Couldn't delete."); } }
+  else ls.set("ws_" + col, S[col]);
+}
+(async () => {
+  const d = await use("db");
+  if (!d) return;
+  db = d;
+  for (const col of ["items","wants","offers"]){
+    db.collection(col).onSnapshot(snap => { S[col] = snap.docs.map(x => ({ ...x.data(), id: x.id })); render(); }, () => {});
+  }
+})();
+
+/* ---------- matching: one plain category tag + key words, never exact models ---------- */
+const STOP = new Set("a an the and or for with of in on to my any some new used old like good nice big small".split(" "));
+const words = t => String(t || "").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w => w.length > 2 && !STOP.has(w)).map(w => w.replace(/(es|s)$/,""));
+function matches(want, item){
+  if (!want || !item) return false;
+  const wc = words(want.category).join(" "), ic = words(item.category).join(" ");
+  if (wc && ic && (wc === ic || ic.includes(wc) || wc.includes(ic))) return true;
+  const hay = new Set(words([item.name, item.category, item.desc].join(" ")));
+  return words(want.text + " " + want.category).some(w => hay.has(w));
+}
+const mine = () => S.items.filter(i => i.owner === me);
+const myWants = () => S.wants.filter(w => w.owner === me);
+const forYou = () => S.items.filter(i => i.owner !== me && myWants().some(w => matches(w, i))).sort((a,b) => (b.t||0) - (a.t||0));
+const seekers = item => S.wants.filter(w => w.owner !== item.owner && matches(w, item));
+
+/* ---------- views ---------- */
+let view = "wants", mkMode = "items", q = "";
+$("#nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; view = b.dataset.v; render(); });
+
+function card(i){
+  const sk = seekers(i).length;
+  return `<button class="card" data-open="${esc(i.id)}">
+    <div class="ph">${i.photo ? `<img alt="" src="${esc(i.photo)}">` : esc((i.name||"?")[0])}<span class="tag">worth about ${money(i.value)}</span></div>
+    <div class="cb"><h3>${esc(i.name)}</h3>
+      <div class="meta">${esc(i.owner)} · ${esc(i.category || "item")}${i.sample ? " · sample" : ""}</div>
+      <div class="wantline">Wants: <b>${esc(i.wantsFor || "open to offers")}</b></div>
+      ${sk ? `<div class="meta">${sk} ${sk>1?"people are":"person is"} looking for this</div>` : ""}
+    </div></button>`;
+}
+const emptyBox = (h,p,btn) => `<div class="empty"><h3>${h}</h3><p>${p}</p>${btn||""}</div>`;
+
+const V = {
+  wants(){
+    const fy = forYou(), top = fy[0], w = myWants();
+    return `<div class="head"><div><h2>Your wants</h2><p>Only items that match your want list. Nothing else.</p></div><button class="btn y" data-go="post" data-mode="want">+ Add a want</button></div>
+    ${top ? `<div class="nudge"><h3>${esc(top.owner)} has ${esc(top.name)}. Swap with ${esc(top.owner)}?</h3><button class="btn y" data-offer="${esc(top.id)}">Make an offer</button></div>` : ""}
+    ${w.length ? `<p>${w.map(x => `<span class="chip">${esc(x.text)}</span>`).join("")}</p>` : ""}
+    ${fy.length ? `<div class="grid">${fy.map(card).join("")}</div>`
+      : w.length ? emptyBox("Nothing matches yet","We'll keep checking. New posts that match your wants show up here.")
+      : emptyBox("Tell us what you want","Add a want, like a refrigerator, or upload a screenshot from Pinterest. Every matching item lands here.", `<button class="btn" data-go="post" data-mode="want">Add your first want</button>`)}`;
+  },
+  market(){
+    const ql = q.trim().toLowerCase(), items = S.items.filter(i => !ql || [i.name,i.category,i.desc,i.wantsFor,i.owner].join(" ").toLowerCase().includes(ql)).sort((a,b)=>(b.t||0)-(a.t||0));
+    const wants = S.wants.filter(w => !ql || (w.text+" "+w.category+" "+w.owner).toLowerCase().includes(ql)).sort((a,b)=>(b.t||0)-(a.t||0));
+    return `<div class="head"><div><h2>Marketplace</h2><p>Every item posted, and what each person wants for it.</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><input class="search" id="q" placeholder="Search" value="${esc(q)}"><div class="seg"><button data-mk="items" class="${mkMode==="items"?"on":""}">Items</button><button data-mk="wants" class="${mkMode==="wants"?"on":""}">Everyone's wants</button></div></div></div>
+    ${mkMode === "items"
+      ? (items.length ? `<div class="grid">${items.map(card).join("")}</div>` : emptyBox("No items yet","Be the first to post something you don't use."))
+      : `<p class="note">Spot something someone wants? Find it, trade for it, and set up the swap yourself.</p>` + (wants.length ? `<div class="list">${wants.map(w => {
+          const have = S.items.filter(i => i.owner !== w.owner && matches(w,i)).length;
+          return `<div class="li">${w.photo?`<img class="thumb" alt="" src="${esc(w.photo)}">`:""}<div class="t"><b>${esc(w.owner)}</b> wants <b>${esc(w.text)}</b><div class="meta">${esc(w.category)} · ${have} matching ${have===1?"item":"items"} posted</div></div></div>`;}).join("")}</div>` : emptyBox("No wants posted yet","Wants show up here so anyone can help make a trade happen."))}`;
+  },
+  post(){
+    return `<div class="head"><div><h2>${postMode==="have"?"Post an item":"Add a want"}</h2><p>${postMode==="have"?"Snap a photo. We'll name it and estimate what it's worth.":"A photo, a Pinterest screenshot, or just type it."}</p></div>
+      <div class="seg"><button data-pm="have" class="${postMode==="have"?"on":""}">Something I have</button><button data-pm="want" class="${postMode==="want"?"on":""}">Something I want</button></div></div>
+    <form class="form" id="pf">
+      <div class="drop">${draft.photo?`<img alt="" src="${esc(draft.photo)}">`:`<b>Tap to add a photo</b><span class="note">or drop one here</span>`}<input type="file" accept="image/*" id="file" aria-label="Photo"></div>
+      <div class="ai" id="ai">${esc(aiMsg)}</div>
+      ${postMode==="have" ? `
+      <label>Product name<input name="name" required value="${esc(draft.name)}"></label>
+      <div class="row2"><label>Category<input name="category" required value="${esc(draft.category)}" placeholder="refrigerator"></label>
+      <label>Worth about ($)<input name="value" type="number" min="0" inputmode="numeric" value="${esc(draft.value)}"></label></div>
+      <label>Description<textarea name="desc" rows="2">${esc(draft.desc)}</textarea></label>
+      <label>What you want for it<input name="wantsFor" value="${esc(draft.wantsFor)}" placeholder="a bike, tools, open to offers"></label>
+      <label>Notes<input name="notes" value="${esc(draft.notes)}" placeholder="pickup only, minor scratch"></label>`
+      : `<label>What do you want?<input name="text" required value="${esc(draft.text)}" placeholder="a refrigerator"></label>
+      <label>Category<input name="category" value="${esc(draft.category)}" placeholder="refrigerator"></label>`}
+      <button class="btn" type="submit">${postMode==="have"?"Post it":"Add to my wants"}</button>
+      <p class="note">Values are estimates, not prices. No money changes hands on Wantswap.</p>
+    </form>`;
+  },
+  trades(){
+    const inc = S.offers.filter(o => o.toOwner === me).sort((a,b)=>b.t-a.t), out = S.offers.filter(o => o.fromOwner === me).sort((a,b)=>b.t-a.t);
+    const row = (o, incoming) => `<div class="li"><div class="t"><b>${incoming?esc(o.fromOwner):"You"}</b> offered <b>${esc((o.offeredNames||[]).join(", ") || "nothing yet")}</b> for <b>${esc(o.itemName)}</b>${incoming?"":` from ${esc(o.toOwner)}`}
+      ${o.note?`<div class="meta">"${esc(o.note)}"</div>`:""}<div class="meta">Offered ${money(o.offeredValue)} vs ${money(o.itemValue)} · ${new Date(o.t).toLocaleDateString()}</div></div>
+      <span class="st ${esc(o.status)}">${o.status==="accepted"?"Both agreed":esc(o.status)}</span>
+      ${incoming && o.status==="pending" ? `<button class="btn" data-acc="${esc(o.id)}">Accept</button><button class="btn no" data-dec="${esc(o.id)}">Decline</button>` : ""}</div>`;
+    return `<div class="head"><div><h2>Trades</h2><p>Offers on your items, and offers you've made.</p></div></div>
+      <h3 style="margin:8px 0 10px">Offers to you</h3>${inc.length?`<div class="list">${inc.map(o=>row(o,true)).join("")}</div>`:emptyBox("No offers yet","When someone bids items on your listing, it shows up here.")}
+      <h3 style="margin:24px 0 10px">Your offers</h3>${out.length?`<div class="list">${out.map(o=>row(o,false)).join("")}</div>`:emptyBox("You haven't made an offer","Open any item and tap Make an offer.")}
+      <p class="note" style="margin-top:20px">An accepted offer is your trade record: items, values, both names and the date. Trades can count as taxable income.</p>`;
+  },
+  me(){
+    const it = mine(), w = myWants(), val = it.reduce((s,i)=>s+(+i.value||0),0);
+    return `<div class="head"><div><h2>${esc(me)}</h2><p>${it.length} items posted · ${money(val)} in tradeable value · ${S.offers.filter(o=>o.status==="accepted"&&(o.toOwner===me||o.fromOwner===me)).length} trades done</p></div></div>
+    <form class="form" id="nf" style="margin-bottom:24px"><label>Your trader name<div style="display:flex;gap:8px"><input name="n" value="${esc(me)}" style="flex:1"><button class="btn alt">Save</button></div></label></form>
+    <h3 style="margin-bottom:10px">Your items</h3>${it.length?`<div class="list">${it.map(i=>`<div class="li">${i.photo?`<img class="thumb" alt="" src="${esc(i.photo)}">`:""}<div class="t"><b>${esc(i.name)}</b><div class="meta">${money(i.value)} · wants ${esc(i.wantsFor||"offers")}</div></div><button class="btn no" data-del="items:${esc(i.id)}">Delete</button></div>`).join("")}</div>`:emptyBox("Nothing posted","Snap a photo of something you don't use.",`<button class="btn" data-go="post" data-mode="have">Post an item</button>`)}
+    <h3 style="margin:24px 0 10px">Your wants</h3>${w.length?`<div class="list">${w.map(x=>`<div class="li"><div class="t"><b>${esc(x.text)}</b><div class="meta">${esc(x.category)}</div></div><button class="btn no" data-del="wants:${esc(x.id)}">Remove</button></div>`).join("")}</div>`:emptyBox("No wants yet","Add what you're looking for.")}`;
+  }
+};
+
+function render(){
+  if ($("#app").classList.contains("hide")) return;
+  const focus = document.activeElement && document.activeElement.id === "q";
+  [...$("#nav").children].forEach(b => { b.classList.toggle("on", b.dataset.v === view); });
+  const nIn = S.offers.filter(o => o.toOwner === me && o.status === "pending").length, nFy = forYou().length;
+  $("#nav").children[0].innerHTML = "Your wants" + (nFy ? `<span class="n">${nFy}</span>` : "");
+  $("#nav").children[3].innerHTML = "Trades" + (nIn ? `<span class="n">${nIn}</span>` : "");
+  $("#who").textContent = "Trading as " + me + (db ? "" : " · saved on this device");
+  if (view === "post" && document.getElementById("pf")) return; // keep the form while typing
+  $("#view").innerHTML = V[view]();
+  if (focus){ const i = $("#q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+
+/* ---------- posting with AI ---------- */
+let postMode = "have", draft = {}, aiMsg = "", blob = null;
+function goPost(mode){ postMode = mode; draft = {}; aiMsg = ""; blob = null; view = "post"; $("#view").innerHTML = ""; render(); }
+function shrink(file){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const m = 640, k = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); c.toBlob(b => res({ data: c.toDataURL("image/jpeg", .72), blob: b }), "image/jpeg", .8); };
+    img.onerror = rej; img.src = url;
+  });
+}
+function readForm(){ const f = $("#pf"); if (f) for (const el of f.elements) if (el.name) draft[el.name] = el.value; }
+async function onPhoto(file){
+  readForm();
+  try { const r = await shrink(file); draft.photo = r.data; blob = r.blob; } catch(e){ toast("That photo couldn't be read."); return; }
+  aiMsg = "Looking at your photo…"; $("#view").innerHTML = V.post();
+  const sample = await use("sample");
+  if (!sample){ aiMsg = "Fill in the details below."; $("#view").innerHTML = V.post(); return; }
+  try {
+    const prompt = postMode === "have"
+      ? 'You price items for a US barter app. Look at the photo and reply with JSON only: {"name": short product name with brand if visible, "category": one or two plain lowercase words naming the generic kind of thing (e.g. "refrigerator", "lawn mower", "bike"), "description": one sentence on what it is and visible condition, "value": typical US used resale value in whole dollars as a number}.'
+      : 'Someone wants the item in this photo (it may be a Pinterest screenshot). Reply with JSON only: {"text": short plain description of what they want (e.g. "a stainless refrigerator"), "category": one or two plain lowercase words for the generic kind of thing (e.g. "refrigerator")}.';
+    const r = await sample.json(prompt, { images: [blob], modelTier: "quick" });
+    readForm();
+    for (const k of ["name","category","description","value","text"]) if (r && r[k] != null && r[k] !== "") draft[k === "description" ? "desc" : k] = postMode === "have" && k === "value" ? Math.round(+r[k]) || "" : r[k];
+    aiMsg = postMode === "have" ? `Looks like ${draft.name || "an item"}, worth about ${money(draft.value)}. Edit anything, then post.` : `Got it: ${draft.text || "your want"}. We'll show you every match.`;
+  } catch(e){ aiMsg = e && e.code === "rate_limited" ? "AI is busy. Fill in the details below." : "Couldn't read the photo. Fill in the details below."; }
+  $("#view").innerHTML = V.post();
+}
+document.addEventListener("change", e => { if (e.target.id === "file" && e.target.files[0]) onPhoto(e.target.files[0]); });
+document.addEventListener("input", e => { if (e.target.id === "q"){ q = e.target.value; render(); } });
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  if (e.target.id === "nf"){ const n = e.target.n.value.trim(); if (n){ me = n; ls.set("ws_name", n); toast("Saved"); render(); } return; }
+  if (e.target.id !== "pf") return;
+  readForm(); const id = uid(), t = Date.now();
+  if (postMode === "have") save("items", id, { name: draft.name.trim(), category: (draft.category||"").trim().toLowerCase(), value: +draft.value || 0, desc: draft.desc||"", wantsFor: draft.wantsFor||"", notes: draft.notes||"", photo: draft.photo||"", owner: me, t });
+  else save("wants", id, { text: draft.text.trim(), category: (draft.category || draft.text).trim().toLowerCase(), photo: draft.photo||"", owner: me, t });
+  toast(postMode === "have" ? "Posted!" : "Added to your wants");
+  const was = postMode; draft = {}; aiMsg = ""; view = was === "have" ? "market" : "wants"; mkMode = "items"; $("#view").innerHTML = ""; render();
+});
+
+/* ---------- item detail and offers ---------- */
+const dlg = $("#dlg"), dlb = $("#dlb");
+function openItem(id){
+  const i = S.items.find(x => x.id === id); if (!i) return;
+  const sk = seekers(i);
+  dlb.innerHTML = `<div class="ph">${i.photo?`<img alt="" src="${esc(i.photo)}">`:esc((i.name||"?")[0])}<span class="tag">worth about ${money(i.value)}</span></div>
+    <h2 style="font-size:28px">${esc(i.name)}</h2>
+    <div class="meta">Posted by ${esc(i.owner)} · ${esc(i.category)}${i.sample?" · sample listing":""}</div>
+    ${i.desc?`<div>${esc(i.desc)}</div>`:""}
+    <div class="wantline">Wants in return: <b>${esc(i.wantsFor||"open to offers")}</b></div>
+    ${i.notes?`<div class="meta">Notes: ${esc(i.notes)}</div>`:""}
+    ${sk.length?`<div class="meta">Also looking for this: ${sk.map(w=>esc(w.owner)).join(", ")}</div>`:""}
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn alt" data-close>Close</button>${i.owner!==me?`<button class="btn" data-offer="${esc(i.id)}">Make an offer</button>`:""}</div>`;
+  if (!dlg.open) dlg.showModal();
+}
+function openOffer(id){
+  const i = S.items.find(x => x.id === id); if (!i) return;
+  const it = mine();
+  dlb.innerHTML = `<h2 style="font-size:26px">Offer on ${esc(i.name)}</h2><div class="meta">${esc(i.owner)} wants: ${esc(i.wantsFor||"open to offers")} · worth about ${money(i.value)}</div>
+    ${it.length ? `<div class="list">${it.map(m=>`<label class="pick"><input type="checkbox" value="${esc(m.id)}">${m.photo?`<img class="thumb" alt="" src="${esc(m.photo)}">`:""}<span><b>${esc(m.name)}</b><br><span class="meta">${money(m.value)}</span></span></label>`).join("")}</div>
+      <div class="meta" id="tot">Pick one or more of your items.</div>
+      <label class="form" style="max-width:none"><span style="font-weight:600;font-size:14px">Message (optional)</span><input id="onote" placeholder="Can pick up Saturday"></label>
+      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn alt" data-close>Cancel</button><button class="btn" data-send="${esc(i.id)}">Send offer</button></div>`
+    : emptyBox("Post something first","You trade with things you own. Post an item, then come back.", `<button class="btn" data-go="post" data-mode="have">Post an item</button>`)}`;
+  if (!dlg.open) dlg.showModal();
+}
+dlb.addEventListener("change", () => { const ids = [...dlb.querySelectorAll("input:checked")].map(x=>x.value); const v = S.items.filter(x=>ids.includes(x.id)).reduce((s,x)=>s+(+x.value||0),0); const t = $("#tot"); if (t) t.textContent = ids.length ? `${ids.length} ${ids.length>1?"items":"item"} worth about ${money(v)}` : "Pick one or more of your items."; });
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-open],[data-offer],[data-go],[data-close],[data-send],[data-acc],[data-dec],[data-del],[data-mk],[data-pm]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.open) openItem(d.open);
+  else if (d.offer) openOffer(d.offer);
+  else if (d.go){ dlg.close(); goPost(d.mode || "have"); }
+  else if ("close" in d) dlg.close();
+  else if (d.mk){ mkMode = d.mk; render(); }
+  else if (d.pm){ readForm(); postMode = d.pm; aiMsg = ""; $("#view").innerHTML = V.post(); }
+  else if (d.send){
+    const i = S.items.find(x => x.id === d.send), ids = [...dlb.querySelectorAll("input:checked")].map(x=>x.value);
+    if (!ids.length){ toast("Pick at least one item"); return; }
+    const off = S.items.filter(x => ids.includes(x.id));
+    save("offers", uid(), { itemId: i.id, itemName: i.name, itemValue: +i.value||0, toOwner: i.owner, fromOwner: me, offeredIds: ids, offeredNames: off.map(x=>x.name), offeredValue: off.reduce((s,x)=>s+(+x.value||0),0), note: ($("#onote")||{}).value||"", status: "pending", t: Date.now() });
+    dlg.close(); toast("Offer sent to " + i.owner);
+  }
+  else if (d.acc || d.dec){ const o = S.offers.find(x => x.id === (d.acc || d.dec)); if (o) save("offers", o.id, { ...o, status: d.acc ? "accepted" : "declined", decidedAt: Date.now() }); toast(d.acc ? "Trade agreed. Set up the handoff." : "Offer declined"); }
+  else if (d.del){ const [c, id] = d.del.split(":"); remove(c, id); }
+});
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+let tt; function toast(m){ let el = $(".toast"); if (!el){ el = document.createElement("div"); el.className = "toast"; el.setAttribute("role","status"); document.body.append(el); } el.textContent = m; clearTimeout(tt); tt = setTimeout(() => el.remove(), 2600); }
+
+try { if (sessionStorage.getItem("ws_open") === "1") unlock(); } catch(e){}
+}
+</script>
+</body>
+</html>

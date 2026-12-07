@@ -1,0 +1,15 @@
+{
+  "note": "Demo data used in the prototype. Never load into the live database.",
+  "items": [
+    { "owner": "Jimmy", "name": "Whirlpool top-freezer refrigerator", "category": "refrigerator", "value": 350, "wants_for": "a riding mower or power tools" },
+    { "owner": "Maria", "name": "Trek mountain bike", "category": "bike", "value": 280, "wants_for": "a mini fridge or a TV" },
+    { "owner": "Andre", "name": "DeWalt 20V drill set", "category": "power tools", "value": 120, "wants_for": "a bike" },
+    { "owner": "Tasha", "name": "Samsung mini fridge", "category": "refrigerator", "value": 110, "wants_for": "open to offers" },
+    { "owner": "Maria", "name": "Wood dining table with 4 chairs", "category": "dining table", "value": 220, "wants_for": "a refrigerator" }
+  ],
+  "wants": [
+    { "owner": "Maria", "text": "a refrigerator", "category": "refrigerator" },
+    { "owner": "Jimmy", "text": "a riding mower", "category": "lawn mower" },
+    { "owner": "Andre", "text": "a mountain bike", "category": "bike" }
+  ]
+}
