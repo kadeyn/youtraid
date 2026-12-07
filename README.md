@@ -3,7 +3,7 @@
 Trade what you have for what you want. Free, no money in the app, item-for-item swaps only.
 Formerly "You Trade" (this repo's original name is `youtraid`).
 
-**Status (2026-12-07):** v1 code written, not deployed yet. Next step: [docs/launch.md](docs/launch.md).
+**Status:** see [docs/status.md](docs/status.md). Next step: [docs/launch.md](docs/launch.md).
 
 ## Where everything lives
 
@@ -21,6 +21,8 @@ Formerly "You Trade" (this repo's original name is `youtraid`).
 - [docs/launch.md](docs/launch.md): step-by-step setup (Supabase, AI key, Vercel)
 - [docs/legal.md](docs/legal.md): tax, contracts, banned items
 - [docs/roadmap.md](docs/roadmap.md): what comes after v1
+- [docs/status.md](docs/status.md): where things stand right now
+- [docs/open-questions.md](docs/open-questions.md): what still needs an answer
 
 ## Rules for this repo
 1. Decisions go in `docs/decisions.md` with a date, not only in chat.
